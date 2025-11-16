@@ -1,0 +1,152 @@
+.analysis-display {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.analysis-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.analysis-header h2 {
+  font-size: 1.5rem;
+  color: #333;
+  margin: 0;
+}
+
+.analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+.analysis-card {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+  border-left: 4px solid #667eea;
+}
+
+.card-label {
+  font-size: 0.85rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.card-value {
+  font-size: 1.1rem;
+  color: #333;
+  font-weight: 500;
+}
+
+.urgency-badge {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+
+.analysis-section {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 8px;
+}
+
+.analysis-section h3 {
+  font-size: 1.2rem;
+  color: #333;
+  margin-bottom: 15px;
+  border-bottom: 2px solid #667eea;
+  padding-bottom: 8px;
+}
+
+.parties-info,
+.agreement-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.party-item,
+.agreement-item {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.party-label,
+.agreement-label {
+  font-weight: 600;
+  color: #666;
+  min-width: 120px;
+}
+
+.party-name,
+.agreement-value {
+  color: #333;
+  flex: 1;
+}
+
+.questions-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.question-item {
+  background: white;
+  padding: 15px;
+  border-radius: 6px;
+  border-left: 3px solid #667eea;
+  color: #333;
+  line-height: 1.6;
+}
+
+.analysis-json {
+  margin-top: 10px;
+}
+
+.analysis-json details {
+  background: #f8f9fa;
+  padding: 15px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.analysis-json summary {
+  font-weight: 600;
+  color: #667eea;
+  margin-bottom: 10px;
+  user-select: none;
+}
+
+.analysis-json pre {
+  background: #2d2d2d;
+  color: #f8f8f2;
+  padding: 15px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-top: 10px;
+}
+
+@media (max-width: 768px) {
+  .analysis-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .analysis-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
