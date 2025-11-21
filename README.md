@@ -95,9 +95,12 @@ Email_Assistant/
 ## Usage
 
 1. Enter or paste an email in the Email Text field
+![EasyMail](images/1.jpg)
 2. Click "Analyze Email" to see structured analysis
+![EasyMail](images/2.jpg)
 3. Click "Analyze & Draft Reply" to generate both analysis and reply
-4. View results in the Analysis and Reply tabs
+![EasyMail](images/3.jpg)
+
 
 ## API Endpoints
 

@@ -26,6 +26,8 @@ venv/
 env/
 ENV/
 .venv
+email/
+.email
 
 # Environment variables
 .env
