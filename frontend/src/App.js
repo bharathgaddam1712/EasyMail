@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import './App.css';
 import EmailInput from './components/EmailInput';
-import ContractInput from './components/ContractInput';
 import AnalysisDisplay from './components/AnalysisDisplay';
 import ReplyDisplay from './components/ReplyDisplay';
 import LoadingSpinner from './components/LoadingSpinner';
@@ -10,49 +9,14 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api
 
 function App() {
   const [emailText, setEmailText] = useState('');
-  const [contractText, setContractText] = useState('');
   const [analysis, setAnalysis] = useState(null);
   const [reply, setReply] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('input');
 
-  const defaultEmail = `Subject: Termination of Services under MSA
-
-Dear Counsel,
-
-We refer to the Master Services Agreement dated 10 March 2023 between Acme Technologies Pvt. Ltd. ("Acme") and Brightwave Solutions LLP ("Brightwave").
-
-Due to ongoing performance issues and repeated delays in delivery, we are considering termination of the Agreement for cause with effect from 1 December 2025.
-
-Please confirm:
-
-1. Whether we are contractually entitled to terminate for cause on the basis of repeated delays in delivery;
-
-2. The minimum notice period required.
-
-We would appreciate your advice by 18 November 2025.
-
-Regards,
-
-Priya Sharma
-Legal Manager, Acme Technologies Pvt. Ltd.`;
-
-  const defaultContract = `Clause 9 – Termination for Cause
-
-9.1 Either Party may terminate this Agreement for cause upon thirty (30) days' written notice if the other Party commits a material breach.
-
-9.2 Repeated failure to meet delivery timelines constitutes a material breach.
-
-Clause 10 – Notice
-
-10.1 All notices shall be given in writing and shall be effective upon receipt.
-
-10.2 For termination, minimum thirty (30) days' prior written notice is required.`;
-
-  const handleLoadSample = () => {
-    setEmailText(defaultEmail);
-    setContractText(defaultContract);
+  const handleClearEmail = () => {
+    setEmailText('');
   };
 
   const handleAnalyze = async () => {
@@ -80,7 +44,14 @@ Clause 10 – Notice
         setAnalysis(data.analysis);
         setActiveTab('analysis');
       } else {
-        setError(data.error || 'Failed to analyze email');
+        if (response.status === 429 || data.error_type === 'quota_exceeded') {
+          setError(
+            'API quota exceeded. Please check your Google Gemini API plan. ' +
+            'Visit: https://ai.dev/usage?tab=rate-limit'
+          );
+        } else {
+          setError(data.error || 'Failed to analyze email');
+        }
       }
     } catch (err) {
       setError(`Network error: ${err.message}`);
@@ -94,10 +65,11 @@ Clause 10 – Notice
       setError('Please enter an email to analyze');
       return;
     }
-    if (!contractText.trim()) {
-      setError('Please enter contract text');
-      return;
-    }
+    // Contract text is now optional - use empty string if not provided
+
+    // Debug: Log what we're sending
+    console.log('Sending email text:', emailText.substring(0, 100) + '...');
+    console.log('Email text length:', emailText.length);
 
     setLoading(true);
     setError(null);
@@ -105,15 +77,22 @@ Clause 10 – Notice
     setReply(null);
 
     try {
+      const requestBody = {
+        email_text: emailText,
+        contract_text: '', // Contract text removed from UI
+      };
+      
+      // Debug log (only in development)
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Request body email_text (first 100 chars):', requestBody.email_text.substring(0, 100));
+      }
+      
       const response = await fetch(`${API_BASE_URL}/analyze-and-draft`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          email_text: emailText,
-          contract_text: contractText,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
@@ -123,7 +102,14 @@ Clause 10 – Notice
         setReply(data.reply);
         setActiveTab('results');
       } else {
-        setError(data.error || 'Failed to process request');
+        if (response.status === 429 || data.error_type === 'quota_exceeded') {
+          setError(
+            'API quota exceeded. Please check your Google Gemini API plan. ' +
+            'Visit: https://ai.dev/usage?tab=rate-limit'
+          );
+        } else {
+          setError(data.error || 'Failed to process request');
+        }
       }
     } catch (err) {
       setError(`Network error: ${err.message}`);
@@ -137,10 +123,7 @@ Clause 10 – Notice
       setError('Please analyze the email first');
       return;
     }
-    if (!contractText.trim()) {
-      setError('Please enter contract text');
-      return;
-    }
+    // Contract text is now optional - use empty string if not provided
 
     setLoading(true);
     setError(null);
@@ -155,7 +138,7 @@ Clause 10 – Notice
         body: JSON.stringify({
           email_text: emailText,
           analysis: analysis,
-          contract_text: contractText,
+          contract_text: '', // Contract text removed from UI
         }),
       });
 
@@ -165,7 +148,14 @@ Clause 10 – Notice
         setReply(data.reply);
         setActiveTab('results');
       } else {
-        setError(data.error || 'Failed to draft reply');
+        if (response.status === 429 || data.error_type === 'quota_exceeded') {
+          setError(
+            'API quota exceeded. Please check your Google Gemini API plan. ' +
+            'Visit: https://ai.dev/usage?tab=rate-limit'
+          );
+        } else {
+          setError(data.error || 'Failed to draft reply');
+        }
       }
     } catch (err) {
       setError(`Network error: ${err.message}`);
@@ -177,8 +167,8 @@ Clause 10 – Notice
   return (
     <div className="App">
       <header className="app-header">
-        <h1>⚖️ Legal Email Assistant</h1>
-        <p>Analyze legal emails and draft professional replies</p>
+        <h1>Email Assistant</h1>
+        <p>Analyze emails and generate professional replies</p>
       </header>
 
       <main className="app-main">
@@ -220,19 +210,30 @@ Clause 10 – Notice
               <div className="input-group">
                 <div className="input-header">
                   <h2>Email Text</h2>
-                  <button className="btn-secondary" onClick={handleLoadSample}>
-                    Load Sample
-                  </button>
+                  {emailText && (
+                    <button 
+                      className="btn-secondary" 
+                      onClick={handleClearEmail}
+                      title="Clear email field"
+                      style={{ backgroundColor: '#dc3545', color: 'white' }}
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
                 <EmailInput value={emailText} onChange={setEmailText} />
+                {emailText.trim() && (
+                  <div style={{ 
+                    marginTop: '8px', 
+                    fontSize: '12px', 
+                    color: '#28a745',
+                    fontWeight: 'bold'
+                  }}>
+                    ✓ Email entered ({emailText.length} characters)
+                  </div>
+                )}
               </div>
 
-              <div className="input-group">
-                <div className="input-header">
-                  <h2>Contract Text</h2>
-                </div>
-                <ContractInput value={contractText} onChange={setContractText} />
-              </div>
 
               <div className="action-buttons">
                 <button
@@ -245,7 +246,7 @@ Clause 10 – Notice
                 <button
                   className="btn-primary"
                   onClick={handleAnalyzeAndDraft}
-                  disabled={loading || !emailText.trim() || !contractText.trim()}
+                  disabled={loading || !emailText.trim()}
                 >
                   Analyze & Draft Reply
                 </button>

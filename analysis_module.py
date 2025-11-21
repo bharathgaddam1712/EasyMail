@@ -1,25 +1,20 @@
-"""Email analysis module using LangChain and Gemini."""
+"""Email analysis module using LangChain and multiple LLM providers."""
 
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain.prompts import ChatPromptTemplate
-from langchain.output_parsers import PydanticOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import PydanticOutputParser
 from typing import Dict
 import json
 
 from schemas import EmailAnalysis
-from config import settings
+from llm_providers import get_llm_provider
 
 
 class EmailAnalyzer:
     """Analyzes legal emails and extracts structured information."""
 
     def __init__(self):
-        """Initialize the analyzer with Gemini model."""
-        self.llm = ChatGoogleGenerativeAI(
-            model=settings.gemini_model,
-            google_api_key=settings.google_api_key,
-            temperature=0.1,
-        )
+        """Initialize the analyzer with configured LLM provider."""
+        self.llm_provider = get_llm_provider()
         self.output_parser = PydanticOutputParser(pydantic_object=EmailAnalysis)
 
     def analyze_email(self, email_text: str) -> Dict:
@@ -64,17 +59,17 @@ Be precise and extract only information that is explicitly stated or clearly imp
         )
 
         # Get response from LLM
-        response = self.llm.invoke(prompt)
+        response_content = self.llm_provider.invoke(prompt)
 
         # Parse the response
         try:
-            analysis = self.output_parser.parse(response.content)
+            analysis = self.output_parser.parse(response_content)
             return analysis.model_dump()
         except Exception as e:
             # Fallback: try to extract JSON from response
             try:
                 # Try to find JSON in the response
-                content = response.content
+                content = response_content
                 if "```json" in content:
                     json_start = content.find("```json") + 7
                     json_end = content.find("```", json_start)
@@ -88,7 +83,7 @@ Be precise and extract only information that is explicitly stated or clearly imp
                 return parsed
             except Exception:
                 raise ValueError(
-                    f"Failed to parse LLM response: {response.content}. Error: {str(e)}"
+                    f"Failed to parse LLM response: {response_content}. Error: {str(e)}"
                 )
 
 

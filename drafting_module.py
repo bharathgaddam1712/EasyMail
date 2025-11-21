@@ -3,12 +3,11 @@
 import json
 from typing import Dict
 
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, END
 from typing_extensions import TypedDict
 
-from config import settings
+from llm_providers import get_llm_provider
 
 
 class DraftingState(TypedDict):
@@ -24,12 +23,10 @@ class ReplyDrafter:
     """Drafts professional legal replies using LangGraph workflow."""
 
     def __init__(self):
-        """Initialize the drafter with Gemini model."""
-        self.llm = ChatGoogleGenerativeAI(
-            model=settings.gemini_model,
-            google_api_key=settings.google_api_key,
-            temperature=0.3,
-        )
+        """Initialize the drafter with configured LLM provider."""
+        self.llm_provider = get_llm_provider()
+        # Set temperature for drafting (slightly higher for creativity)
+        self.llm_provider.temperature = 0.3
         self.workflow = self._build_workflow()
 
     def _build_workflow(self) -> StateGraph:
@@ -72,26 +69,22 @@ class ReplyDrafter:
         if "Priya Sharma" in email_text:
             sender_name = "Ms. Sharma"
 
-        prompt_template = ChatPromptTemplate.from_messages(
-            [
-                (
-                    "system",
-                    """You are a professional legal assistant drafting a reply to a client's legal inquiry. 
+        # Build system prompt - adjust based on whether contract text is available
+        if contract_text and contract_text.strip():
+            system_prompt = """You are a professional legal assistant drafting a reply to a client's legal inquiry. 
 Your reply must:
 
 1. Use a professional legal tone
 2. Address the client by name (extracted from the email)
 3. Answer all questions clearly and directly
-4. Reference specific contract clauses (e.g., Clause 9.1, 9.2, 10.2)
+4. Reference specific contract clauses when relevant (e.g., Clause 9.1, 9.2, 10.2)
 5. Avoid making strong commitments or accepting liability
 6. Be concise but comprehensive
 7. Use proper legal formatting and structure
 
-The reply should be professional, helpful, and legally sound while maintaining appropriate caution.""",
-                ),
-                (
-                    "human",
-                    """Draft a professional legal reply email based on the following information:
+The reply should be professional, helpful, and legally sound while maintaining appropriate caution."""
+            
+            human_prompt = """Draft a professional legal reply email based on the following information:
 
 ORIGINAL EMAIL:
 {email_text}
@@ -111,23 +104,63 @@ AGREEMENT DETAILS:
 
 RECIPIENT: {sender_name}
 
-Draft a complete email reply that addresses all questions professionally.""",
-                ),
+Draft a complete email reply that addresses all questions professionally."""
+        else:
+            system_prompt = """You are a professional assistant drafting a reply to an email inquiry. 
+Your reply must:
+
+1. Use a professional and friendly tone
+2. Address the sender by name (extracted from the email)
+3. Answer all questions clearly and directly
+4. Be helpful and informative
+5. Be concise but comprehensive
+6. Use proper email formatting and structure
+
+The reply should be professional, helpful, and appropriate for the context."""
+            
+            human_prompt = """Draft a professional reply email based on the following information:
+
+ORIGINAL EMAIL:
+{email_text}
+
+ANALYSIS:
+{analysis}
+
+QUESTIONS TO ANSWER:
+{questions}
+
+RECIPIENT: {sender_name}
+
+Draft a complete email reply that addresses all questions professionally and appropriately."""
+
+        prompt_template = ChatPromptTemplate.from_messages(
+            [
+                ("system", system_prompt),
+                ("human", human_prompt),
             ]
         )
 
-        prompt = prompt_template.format_messages(
-            email_text=email_text,
-            analysis=json.dumps(analysis, indent=2),
-            contract_text=contract_text,
-            questions="\n".join(f"- {q}" for q in questions),
-            agreement_type=agreement_type,
-            agreement_date=agreement_date,
-            sender_name=sender_name,
-        )
+        # Format prompt - conditionally include contract text
+        if contract_text and contract_text.strip():
+            prompt = prompt_template.format_messages(
+                email_text=email_text,
+                analysis=json.dumps(analysis, indent=2),
+                contract_text=contract_text,
+                questions="\n".join(f"- {q}" for q in questions),
+                agreement_type=agreement_type,
+                agreement_date=agreement_date,
+                sender_name=sender_name,
+            )
+        else:
+            prompt = prompt_template.format_messages(
+                email_text=email_text,
+                analysis=json.dumps(analysis, indent=2),
+                questions="\n".join(f"- {q}" for q in questions),
+                sender_name=sender_name,
+            )
 
-        response = self.llm.invoke(prompt)
-        draft = response.content.strip()
+        response_content = self.llm_provider.invoke(prompt)
+        draft = response_content.strip()
 
         # Clean up the draft (remove markdown formatting if present)
         if draft.startswith("```"):
